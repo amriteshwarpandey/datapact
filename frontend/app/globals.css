@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/* Signed slips: lilac desk, white paper, plum ink, and one magenta seal. */
+@theme {
+  --color-desk: #e9e4f2;
+  --color-slip: #ffffff;
+  --color-rule: #cfc5de;
+  --color-plum: #3b1f4a;
+  --color-plum-deep: #2a1436;
+  --color-soft: #6b5a78;
+  --color-seal: #a8154f;
+  --color-seal-wash: #fbe6ee;
+  --color-kept: #1d6b46;
+  --color-kept-wash: #e0f2e8;
+  --color-fill: #f3effa;
+  --font-sans: var(--font-bricolage), system-ui, sans-serif;
+}
+
+@layer base {
+  html { background: var(--color-desk); color: var(--color-plum); }
+  body { font-family: var(--font-sans); line-height: 1.5; font-size: 1.0625rem; font-optical-sizing: auto; }
+  h1 { font-size: 2.35rem; line-height: 1.05; font-weight: 700; letter-spacing: -0.03em; text-wrap: balance; }
+  h2 { font-size: 1.35rem; line-height: 1.2; font-weight: 650; letter-spacing: -0.015em; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: 0.55; }
+  :focus-visible { outline: 3px solid var(--color-seal); outline-offset: 3px; }
+}
+
+@layer components {
+  .slip { background: var(--color-slip); border-radius: 14px; }
+  .field { display: grid; gap: 0.3rem; font-weight: 600; }
+  .field :is(input, select, textarea) {
+    font: inherit; font-weight: 400; background: var(--color-fill); border: 0; border-bottom: 2px solid var(--color-plum);
+    border-radius: 6px 6px 0 0; padding: 0.5rem 0.7rem; width: 100%; min-width: 0;
+  }
+  .hint { color: var(--color-soft); font-weight: 400; font-size: 0.95rem; }
+  .button {
+    background: var(--color-plum); color: white; font-weight: 600; padding: 0.55rem 1.2rem;
+    border-radius: 99px; border: 2px solid var(--color-plum); white-space: nowrap; display: inline-block; text-align: center;
+  }
+  .button:hover:not(:disabled) { background: var(--color-plum-deep); }
+  .button.quiet { background: transparent; color: var(--color-plum); }
+  .button.quiet:hover:not(:disabled) { background: var(--color-fill); }
+  .button.seal { background: var(--color-seal); border-color: var(--color-seal); }
+  .button.seal:hover:not(:disabled) { background: #8a0f40; }
+  .link { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-rule); text-decoration-thickness: 2px; }
+  .link:hover { text-decoration-color: currentColor; }
+  .error { background: var(--color-seal-wash); border-radius: 8px; padding: 0.6rem 0.9rem; }
+  .demo { border-top: 2px dotted var(--color-rule); padding-top: 1rem; color: var(--color-soft); }
+  /* The words somebody filled in, as on a printed form. */
+  .filled { font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-decoration-color: var(--color-seal); text-underline-offset: 0.22em; }
+}
+
+/* A stub that tears off along its holes. */
+.tear { border-top: 3px dotted var(--color-desk); }
+@media (min-width: 48rem) { .tear { border-top: 0; border-left: 3px dotted var(--color-desk); } }
+.torn { transform: translateX(28px) rotate(4deg); opacity: 0; transition: transform 0.45s ease-in, opacity 0.45s ease-in; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
