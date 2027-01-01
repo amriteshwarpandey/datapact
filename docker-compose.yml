@@ -1,0 +1,94 @@
+# The whole system on one machine: docker compose up --build -d
+# Load the demo data once:          docker compose exec api python -m app.seed
+# The secrets below are for local use. With ENVIRONMENT=production the app refuses to start on them.
+
+x-env: &env
+  ENVIRONMENT: ${ENVIRONMENT:-development}
+  DATABASE_URL: postgresql+psycopg://pact:${DB_PASSWORD:-pact}@db:5432/pact
+  REDIS_URL: redis://redis:6379/0
+  TASK_MODE: celery
+  SECRET_KEY: ${SECRET_KEY:-dev-only-secret-change-me-0123456789abcdef}
+  ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-["http://localhost:3000"]}
+  VAULT_KEY: ${VAULT_KEY:-ZGV2LW9ubHktdmF1bHQta2V5LTMyLWJ5dGVzLWxvbmc=}
+  PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8000}
+  WEB_URL: ${WEB_URL:-http://localhost:3000}
+
+x-backend: &backend
+  image: datapact-backend
+  environment: *env
+  restart: unless-stopped
+  depends_on:
+    migrate: { condition: service_completed_successfully }
+
+services:
+  web:
+    build: ./frontend
+    ports: ["127.0.0.1:3000:3000"]
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+
+  api:
+    <<: *backend
+    ports: ["127.0.0.1:8000:8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/readyz', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  migrate:
+    build: ./backend
+    image: datapact-backend
+    environment: *env
+    command: alembic upgrade head
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  worker:
+    <<: *backend
+    command: celery -A app.core.tasks worker --loglevel info --concurrency 2
+
+  scheduler:
+    <<: *backend
+    command: celery -A app.core.tasks beat --loglevel info --schedule /tmp/celerybeat
+
+  demo-app:
+    <<: *backend
+    command: uvicorn --app-dir /examples demo_app:app --host 0.0.0.0 --port 9100
+    environment:
+      DATAPACT_URL: http://localhost:8000
+      DATAPACT_INTERNAL_URL: http://api:8000
+    volumes: ["./examples:/examples:ro"]
+    ports: ["127.0.0.1:9100:9100"]
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: pact
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-pact}
+      POSTGRES_DB: pact
+    volumes: ["db:/var/lib/postgresql/data"]
+    restart: unless-stopped
+    healthcheck:
+      # over TCP, because the first start runs a temporary server that only listens on a socket
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U pact"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:8-alpine
+    command: redis-server --appendonly yes
+    volumes: ["redis:/data"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  db:
+  redis:
